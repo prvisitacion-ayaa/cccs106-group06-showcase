@@ -7,34 +7,17 @@ YELLOW = "#FFD740"
 
 
 def logo(size=26, dark=False):
-
     return ft.Row(
         controls=[
-            ft.Text(
-                "Learn",
-                size=size,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.WHITE,
-            ),
-            ft.Text(
-                "2",
-                size=size,
-                weight=ft.FontWeight.BOLD,
-                color=YELLOW,
-            ),
-            ft.Text(
-                "Earn",
-                size=size,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.WHITE,
-            ),
+            ft.Text("Learn", size=size, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+            ft.Text("2", size=size, weight=ft.FontWeight.BOLD, color=YELLOW),
+            ft.Text("Earn", size=size, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
         ],
         spacing=0,
     )
 
 
 def sidebar(on_page_change, on_logout, admin=False):
-
     if admin:
         items = [
             ("Dashboard", ft.Icons.DASHBOARD_OUTLINED, "dashboard"),
@@ -50,98 +33,60 @@ def sidebar(on_page_change, on_logout, admin=False):
             ("My Notes", ft.Icons.DESCRIPTION_OUTLINED, "my_notes"),
             ("Saved Notes", ft.Icons.BOOKMARK_BORDER, "saved"),
             ("Learn Points", ft.Icons.STARS_OUTLINED, "points"),
-            ("AI Note Assistant", ft.Icons.AUTO_AWESOME_OUTLINED, "ai"),
+            ("Note Accuracy Evaluation", ft.Icons.FACT_CHECK_OUTLINED, "accuracy"),
             ("Profile", ft.Icons.PERSON_OUTLINE, "profile"),
         ]
 
     controls = [
         ft.Container(
-            padding=ft.Padding(
-                left=22,
-                right=15,
-                top=25,
-                bottom=20,
-            ),
+            padding=ft.Padding(left=22, right=15, top=25, bottom=20),
             content=logo(27),
         ),
-        ft.Divider(
-            height=1,
-            color="#3972B7",
-        ),
+        ft.Divider(height=1, color="#3972B7"),
     ]
 
     for label, icon, key in items:
-
         controls.append(
             ft.Container(
-                padding=ft.Padding(
-                    left=20,
-                    right=10,
-                    top=6,
-                    bottom=6,
-                ),
+                padding=ft.Padding(left=12, right=8, top=5, bottom=5),
                 content=ft.TextButton(
                     content=ft.Row(
                         controls=[
-                            ft.Icon(
-                                icon,
-                                color=ft.Colors.WHITE,
-                                size=21,
-                            ),
-                            ft.Text(
-                                label,
-                                color=ft.Colors.WHITE,
-                                size=14,
-                            ),
+                            ft.Icon(icon, color=ft.Colors.WHITE, size=20),
+                            ft.Text(label, color=ft.Colors.WHITE, size=13),
                         ],
-                        spacing=14,
+                        spacing=12,
                     ),
                     on_click=lambda e, k=key: on_page_change(k),
                 ),
             )
         )
 
-    controls.append(
-        ft.Container(
-            expand=True,
-        )
-    )
-
-    controls.append(
+    controls.extend([
+        ft.Container(expand=True),
         ft.Container(
             padding=20,
             content=ft.TextButton(
                 content=ft.Row(
                     controls=[
-                        ft.Icon(
-                            ft.Icons.LOGOUT,
-                            color=ft.Colors.WHITE,
-                        ),
-                        ft.Text(
-                            "Logout",
-                            color=ft.Colors.WHITE,
-                            size=14,
-                        ),
+                        ft.Icon(ft.Icons.LOGOUT, color=ft.Colors.WHITE),
+                        ft.Text("Logout", color=ft.Colors.WHITE, size=14),
                     ],
                     spacing=14,
                 ),
                 on_click=lambda e: on_logout(),
             ),
-        )
-    )
+        ),
+    ])
 
     return ft.Container(
-        width=240,
+        width=250,
         bgcolor=BLUE_DARK,
-        content=ft.Column(
-            controls=controls,
-            spacing=2,
-        ),
+        content=ft.Column(controls=controls, spacing=2),
     )
 
 
 def stat_card(title, value, icon, description=""):
-
     return ft.Container(
         expand=True,
         padding=20,
@@ -158,11 +103,7 @@ def stat_card(title, value, icon, description=""):
                             border_radius=10,
                             bgcolor="#E8F0FA",
                             alignment=ft.Alignment(0, 0),
-                            content=ft.Icon(
-                                icon,
-                                color=BLUE,
-                                size=22,
-                            ),
+                            content=ft.Icon(icon, color=BLUE, size=22),
                         ),
                         ft.Container(expand=True),
                         ft.Text(
@@ -173,16 +114,8 @@ def stat_card(title, value, icon, description=""):
                         ),
                     ]
                 ),
-                ft.Text(
-                    title,
-                    size=14,
-                    weight=ft.FontWeight.BOLD,
-                ),
-                ft.Text(
-                    description,
-                    size=12,
-                    color="#71808A",
-                ),
+                ft.Text(title, size=14, weight=ft.FontWeight.BOLD),
+                ft.Text(description, size=12, color="#71808A"),
             ],
             spacing=8,
         ),
@@ -190,7 +123,6 @@ def stat_card(title, value, icon, description=""):
 
 
 def section_title(title, subtitle=""):
-
     controls = [
         ft.Text(
             title,
@@ -202,11 +134,7 @@ def section_title(title, subtitle=""):
 
     if subtitle:
         controls.append(
-            ft.Text(
-                subtitle,
-                size=13,
-                color="#71808A",
-            )
+            ft.Text(subtitle, size=13, color="#71808A")
         )
 
     return ft.Column(
@@ -225,7 +153,6 @@ def note_card(
     points=10,
     on_view=None,
 ):
-
     return ft.Container(
         padding=18,
         bgcolor=ft.Colors.WHITE,
@@ -244,7 +171,6 @@ def note_card(
                         color=BLUE,
                     ),
                 ),
-
                 ft.Container(
                     expand=True,
                     content=ft.Column(
@@ -268,7 +194,6 @@ def note_card(
                         spacing=3,
                     ),
                 ),
-
                 ft.Column(
                     controls=[
                         ft.Text(
@@ -290,7 +215,6 @@ def note_card(
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.END,
                 ),
-
                 ft.IconButton(
                     icon=ft.Icons.CHEVRON_RIGHT,
                     icon_color=BLUE,

@@ -1,5 +1,6 @@
+
 import flet as ft
-from app.backend.auth import register_user
+from auth_store import register_account
 
 
 BLUE = "#1455A0"
@@ -25,8 +26,8 @@ def register_screen(page, show_login):
     )
 
     email = ft.TextField(
-        label="CSPC Email",
-        hint_text="you@my.cspc.edu.ph",
+        label="Email",
+        hint_text="emailname@my.cspc.edu.ph",
         width=400,
         height=55,
         prefix_icon=ft.Icons.EMAIL_OUTLINED,
@@ -103,10 +104,6 @@ def register_screen(page, show_login):
         alignment=ft.MainAxisAlignment.CENTER,
     )
 
-    # =========================
-    # REGISTER FUNCTION
-    # =========================
-
     def register(e):
 
         if (
@@ -121,43 +118,23 @@ def register_screen(page, show_login):
             page.update()
             return
 
-        email_address = email.value.strip().lower()
-
-        if not email_address.endswith("@my.cspc.edu.ph"):
-            message.value = "Please use a valid CSPC email address."
-            message.color = ft.Colors.RED_400
-            page.update()
-            return
-
-        result = register_user(
+        success, result = register_account(
             full_name.value,
-            email_address,
+            email.value,
             password.value,
             course.value,
-            year_level.value,
+            year_level.value
         )
 
-        message.value = result["message"]
+        message.value = result
 
-        if result["success"]:
-
-            message.color = ft.Colors.GREEN_600
-
-            full_name.value = ""
-            email.value = ""
-            password.value = ""
-            course.value = ""
-            year_level.value = ""
-
-        else:
-
-            message.color = ft.Colors.RED_400
+        message.color = (
+            ft.Colors.GREEN_600
+            if success
+            else ft.Colors.RED_400
+        )
 
         page.update()
-
-    # =========================
-    # CARD CONTENT
-    # =========================
 
     welcome_title = ft.Text(
         "Create Account",
@@ -185,6 +162,19 @@ def register_screen(page, show_login):
         ),
     )
 
+    already_text = ft.Text(
+        "Already have an account?",
+        color="#263238" if not dark else ft.Colors.WHITE,
+    )
+
+    login_button = ft.TextButton(
+        "Login",
+        style=ft.ButtonStyle(
+            color=BLUE,
+        ),
+        on_click=lambda e: show_login(),
+    )
+
     card = ft.Container(
         width=470,
         padding=30,
@@ -199,50 +189,27 @@ def register_screen(page, show_login):
             controls=[
                 welcome_title,
                 welcome_text,
-
                 ft.Container(height=5),
-
                 full_name,
                 email,
                 password,
                 course,
                 year_level,
-
                 ft.Container(height=3),
-
                 create_button,
-
                 ft.Row(
                     controls=[
-                        ft.Text(
-                            "Already have an account?",
-                            color=(
-                                "#263238"
-                                if not dark
-                                else ft.Colors.WHITE
-                            ),
-                        ),
-                        ft.TextButton(
-                            "Login",
-                            style=ft.ButtonStyle(
-                                color=BLUE,
-                            ),
-                            on_click=lambda e: show_login(),
-                        ),
+                        already_text,
+                        login_button,
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                 ),
-
                 message,
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=10,
         ),
     )
-
-    # =========================
-    # THEME FUNCTION
-    # =========================
 
     def toggle_theme(e):
 
@@ -280,6 +247,8 @@ def register_screen(page, show_login):
             else BLUE
         )
 
+        number_text.color = YELLOW
+
         welcome_title.color = (
             ft.Colors.WHITE
             if dark
@@ -290,6 +259,12 @@ def register_screen(page, show_login):
             "#C4CED3"
             if dark
             else "#607784"
+        )
+
+        already_text.color = (
+            ft.Colors.WHITE
+            if dark
+            else "#263238"
         )
 
         theme_button.icon = (
@@ -304,11 +279,13 @@ def register_screen(page, show_login):
             else "#E7EBEF"
         )
 
-        page.update()
+        footer.color = (
+            "#B8C5CB"
+            if dark
+            else "#607784"
+        )
 
-    # =========================
-    # THEME BUTTON
-    # =========================
+        page.update()
 
     theme_button = ft.IconButton(
         icon=ft.Icons.DARK_MODE,
@@ -321,18 +298,16 @@ def register_screen(page, show_login):
         width=44,
         height=44,
         border_radius=22,
-        bgcolor=(
-            "#E7EBEF"
-            if not dark
-            else "#455A64"
-        ),
+        bgcolor="#E7EBEF" if not dark else "#455A64",
         alignment=ft.Alignment(0, 0),
         content=theme_button,
     )
 
-    # =========================
-    # PAGE CONTENT
-    # =========================
+    footer = ft.Text(
+        "CSPC • College of Computer Studies",
+        size=13,
+        color="#607784" if not dark else "#B8C5CB",
+    )
 
     content = ft.Column(
         controls=[
@@ -353,15 +328,7 @@ def register_screen(page, show_login):
 
             ft.Container(expand=True),
 
-            ft.Text(
-                "CSPC • College of Computer Studies",
-                size=13,
-                color=(
-                    "#607784"
-                    if not dark
-                    else "#B8C5CB"
-                ),
-            ),
+            footer,
         ],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
     )

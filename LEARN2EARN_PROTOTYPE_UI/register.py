@@ -1,4 +1,6 @@
+
 import flet as ft
+from auth_store import register_account
 
 
 BLUE = "#1455A0"
@@ -25,7 +27,7 @@ def register_screen(page, show_login):
 
     email = ft.TextField(
         label="Email",
-        hint_text="Enter your email address",
+        hint_text="emailname@my.cspc.edu.ph",
         width=400,
         height=55,
         prefix_icon=ft.Icons.EMAIL_OUTLINED,
@@ -116,8 +118,22 @@ def register_screen(page, show_login):
             page.update()
             return
 
-        message.value = "Account created successfully!"
-        message.color = ft.Colors.GREEN_600
+        success, result = register_account(
+            full_name.value,
+            email.value,
+            password.value,
+            course.value,
+            year_level.value
+        )
+
+        message.value = result
+
+        message.color = (
+            ft.Colors.GREEN_600
+            if success
+            else ft.Colors.RED_400
+        )
+
         page.update()
 
     welcome_title = ft.Text(
@@ -172,25 +188,15 @@ def register_screen(page, show_login):
         content=ft.Column(
             controls=[
                 welcome_title,
-
                 welcome_text,
-
                 ft.Container(height=5),
-
                 full_name,
-
                 email,
-
                 password,
-
                 course,
-
                 year_level,
-
                 ft.Container(height=3),
-
                 create_button,
-
                 ft.Row(
                     controls=[
                         already_text,
@@ -198,7 +204,6 @@ def register_screen(page, show_login):
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                 ),
-
                 message,
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,

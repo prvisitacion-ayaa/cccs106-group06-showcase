@@ -1,4 +1,6 @@
+
 import flet as ft
+from auth_store import verify_login
 
 
 BLUE = "#1769C2"
@@ -25,7 +27,7 @@ def login_screen(page, show_student, show_admin, show_register):
     # ==========================================
 
     email = ft.TextField(
-        hint_text="Email or Username",
+        hint_text="emailname@my.cspc.edu.ph",
         width=440,
         height=56,
         prefix_icon=ft.Icons.PERSON_OUTLINE,
@@ -233,31 +235,43 @@ def login_screen(page, show_student, show_admin, show_register):
 
     def login(e):
 
-        username = email.value.strip()
-        user_password = password.value.strip()
+        username = email.value.strip().lower()
+        user_password = password.value
 
         if not username or not user_password:
 
             message.value = (
-                "Please enter your email/username and password."
+                "Please enter your email and password."
             )
 
             message.color = ft.Colors.RED_400
-
             page.update()
-
             return
 
-        if username.lower() in (
+        # Admin login shortcut
+        if username in (
             "admin",
             "admin@cspc.edu.ph",
         ):
 
             show_admin()
+            return
+
+        # Student login verification
+        if verify_login(username, user_password):
+
+            message.value = ""
+            show_student()
 
         else:
 
-            show_student()
+            message.value = (
+                "Account not found or incorrect password. "
+                "Please register first."
+            )
+
+            message.color = ft.Colors.RED_400
+            page.update()
 
     # ==========================================
     # FORGOT PASSWORD
@@ -266,8 +280,8 @@ def login_screen(page, show_student, show_admin, show_register):
     def forgot_password_clicked(e):
 
         reset_email = ft.TextField(
-            label="Email or Username",
-            hint_text="Enter your registered email",
+            label="Email",
+            hint_text="emailname@my.cspc.edu.ph",
             prefix_icon=ft.Icons.EMAIL_OUTLINED,
             width=400,
         )
@@ -283,7 +297,7 @@ def login_screen(page, show_student, show_admin, show_register):
             if not reset_email.value.strip():
 
                 reset_message.value = (
-                    "Please enter your email or username."
+                    "Please enter your registered email."
                 )
 
                 reset_message.color = ft.Colors.RED
@@ -291,15 +305,14 @@ def login_screen(page, show_student, show_admin, show_register):
             else:
 
                 reset_message.value = (
-                    "Password reset instructions have been sent."
+                    "Password reset is not connected yet."
                 )
 
-                reset_message.color = ft.Colors.GREEN
+                reset_message.color = ft.Colors.ORANGE
 
             page.update()
 
         def close_dialog(e):
-
             page.pop_dialog()
 
         dialog = ft.AlertDialog(
@@ -312,15 +325,13 @@ def login_screen(page, show_student, show_admin, show_register):
             content=ft.Column(
                 controls=[
                     ft.Text(
-                        "Enter your email or username "
-                        "to reset your password."
+                        "Enter your registered CSPC email address."
                     ),
 
                     reset_email,
 
                     reset_message,
                 ],
-
                 tight=True,
             ),
 
@@ -331,7 +342,7 @@ def login_screen(page, show_student, show_admin, show_register):
                 ),
 
                 ft.ElevatedButton(
-                    "Send Reset Link",
+                    "Continue",
                     icon=ft.Icons.SEND,
                     on_click=send_reset,
                 ),
@@ -467,11 +478,8 @@ def login_screen(page, show_student, show_admin, show_register):
     register_row = ft.Row(
         controls=[
             divider_left,
-
             register_text,
-
             register_button,
-
             divider_right,
         ],
 
@@ -506,7 +514,6 @@ def login_screen(page, show_student, show_admin, show_register):
 
         border=ft.Border.all(
             1,
-
             (
                 "#DDE8F1"
                 if not dark
@@ -533,7 +540,6 @@ def login_screen(page, show_student, show_admin, show_register):
         content=ft.Column(
             controls=[
                 welcome_title,
-
                 welcome_text,
 
                 ft.Container(
@@ -541,9 +547,7 @@ def login_screen(page, show_student, show_admin, show_register):
                 ),
 
                 email,
-
                 password,
-
                 account_options,
 
                 ft.Container(
@@ -557,7 +561,6 @@ def login_screen(page, show_student, show_admin, show_register):
                 ),
 
                 register_row,
-
                 message,
             ],
 

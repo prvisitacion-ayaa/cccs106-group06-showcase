@@ -1,11 +1,6 @@
 import flet as ft
 
-from components import (
-    sidebar,
-    stat_card,
-    section_title,
-    note_card,
-)
+from components import sidebar, stat_card, section_title, note_card
 
 
 BLUE = "#1455A0"
@@ -13,8 +8,39 @@ YELLOW = "#FFD740"
 
 
 def student_screen(page, show_login):
-
     current_page = "dashboard"
+    learn_point_balance = 150
+
+    # Sample front-end content for the prototype.
+    sample_resources = [
+        {
+            "title": "Python Programming Reviewer",
+            "subject": "Programming",
+            "topic": "Python Basics",
+            "course": "BSCS",
+            "level": "1st Year",
+            "points": 10,
+            "relevance": "Most Relevant",
+        },
+        {
+            "title": "Database Management Notes",
+            "subject": "Database",
+            "topic": "SQL Fundamentals",
+            "course": "BSCS",
+            "level": "2nd Year",
+            "points": 15,
+            "relevance": "Relevant",
+        },
+        {
+            "title": "Computer Networks Reviewer",
+            "subject": "Networking",
+            "topic": "Network Fundamentals",
+            "course": "BSCS",
+            "level": "2nd Year",
+            "points": 20,
+            "relevance": "Related Resource",
+        },
+    ]
 
     main_area = ft.Column(
         expand=True,
@@ -30,46 +56,14 @@ def student_screen(page, show_login):
         show_login()
 
     def toggle_theme(e):
-
-        if page.theme_mode == ft.ThemeMode.LIGHT:
-            page.theme_mode = ft.ThemeMode.DARK
-        else:
-            page.theme_mode = ft.ThemeMode.LIGHT
-
+        page.theme_mode = (
+            ft.ThemeMode.DARK
+            if page.theme_mode == ft.ThemeMode.LIGHT
+            else ft.ThemeMode.LIGHT
+        )
         render_page()
 
-    def render_page():
-
-        main_area.controls.clear()
-
-        if current_page == "dashboard":
-            main_area.controls.append(dashboard())
-
-        elif current_page == "browse":
-            main_area.controls.append(browse_notes())
-
-        elif current_page == "upload":
-            main_area.controls.append(upload_note())
-
-        elif current_page == "my_notes":
-            main_area.controls.append(my_notes())
-
-        elif current_page == "saved":
-            main_area.controls.append(saved_notes())
-
-        elif current_page == "points":
-            main_area.controls.append(learn_points())
-
-        elif current_page == "ai":
-            main_area.controls.append(ai_assistant())
-
-        elif current_page == "profile":
-            main_area.controls.append(profile())
-
-        page.update()
-
     def top_bar(title):
-
         return ft.Row(
             controls=[
                 ft.Column(
@@ -103,35 +97,61 @@ def student_screen(page, show_login):
                     on_click=toggle_theme,
                 ),
                 ft.CircleAvatar(
-                    content=ft.Text(
-                        "S",
-                        color=ft.Colors.WHITE,
-                    ),
+                    content=ft.Text("S", color=ft.Colors.WHITE),
                     bgcolor=BLUE,
                 ),
-            ],
+            ]
         )
+
+    def resource_card(item, relevance=False):
+        controls = []
+
+        if relevance:
+            controls.append(
+                ft.Row(
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.AUTO_AWESOME,
+                            color="#C79500",
+                            size=16,
+                        ),
+                        ft.Text(
+                            item["relevance"],
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color="#9A7300",
+                        ),
+                        ft.Container(expand=True),
+                        ft.Text(
+                            "Search relevance preview",
+                            size=11,
+                            color="#71808A",
+                        ),
+                    ]
+                )
+            )
+
+        controls.append(
+            note_card(
+                item["title"],
+                item["subject"],
+                item["topic"],
+                item["course"],
+                item["level"],
+                points=item["points"],
+            )
+        )
+
+        return ft.Column(
+            controls=controls,
+            spacing=5,
+        )
+
+    # ==========================================
+    # DASHBOARD
+    # ==========================================
 
     def dashboard():
-
-        notes = note_card(
-            "Introduction to Data Structures",
-            "Data Structures",
-            "Linked Lists",
-            "BSCS",
-            "1st Year",
-            points=15,
-        )
-
-        notes2 = note_card(
-            "Python Programming Reviewer",
-            "Programming",
-            "Python Basics",
-            "BSCS",
-            "1st Year",
-            points=10,
-        )
-
         return ft.Column(
             controls=[
                 top_bar("Dashboard"),
@@ -168,7 +188,7 @@ def student_screen(page, show_login):
                         ),
                         stat_card(
                             "Learn Points",
-                            "150",
+                            str(learn_point_balance),
                             ft.Icons.STARS_OUTLINED,
                             "Current points",
                         ),
@@ -185,20 +205,70 @@ def student_screen(page, show_login):
 
                 ft.Container(height=12),
 
-                notes,
-                notes2,
+                resource_card(sample_resources[0]),
+                resource_card(sample_resources[1]),
             ],
             spacing=8,
         )
 
-    def browse_notes():
+    # ==========================================
+    # BROWSE NOTES
+    # ==========================================
 
+    def browse_notes():
         search = ft.TextField(
-            hint_text="Search learning resources...",
+            hint_text="Search by title, subject, topic, or course...",
             prefix_icon=ft.Icons.SEARCH,
             expand=True,
             border_radius=10,
         )
+
+        results = ft.Column(spacing=12)
+
+        result_count = ft.Text(
+            "Showing sample learning resources.",
+            size=12,
+            color="#71808A",
+        )
+
+        def show_results(e=None):
+            query = (search.value or "").strip().lower()
+
+            results.controls.clear()
+            matches = []
+
+            for item in sample_resources:
+                searchable = " ".join([
+                    item["title"],
+                    item["subject"],
+                    item["topic"],
+                    item["course"],
+                    item["level"],
+                ]).lower()
+
+                if not query or query in searchable:
+                    matches.append(item)
+
+            for item in matches:
+                results.controls.append(
+                    resource_card(item, relevance=True)
+                )
+
+            result_count.value = (
+                f"{len(matches)} sample resource(s) found."
+            )
+
+            if not matches:
+                results.controls.append(
+                    ft.Text(
+                        "No matching sample resources found. Try another keyword."
+                    )
+                )
+
+            page.update()
+
+        search.on_submit = show_results
+        show_results()
 
         return ft.Column(
             controls=[
@@ -208,7 +278,7 @@ def student_screen(page, show_login):
 
                 section_title(
                     "Learning Resources",
-                    "Search and explore shared academic materials.",
+                    "Search and explore shared academic materials. Results below are sample UI data.",
                 ),
 
                 ft.Container(height=15),
@@ -219,6 +289,7 @@ def student_screen(page, show_login):
                         ft.ElevatedButton(
                             "Search",
                             icon=ft.Icons.SEARCH,
+                            on_click=show_results,
                             style=ft.ButtonStyle(
                                 bgcolor=BLUE,
                                 color=ft.Colors.WHITE,
@@ -228,40 +299,17 @@ def student_screen(page, show_login):
                     spacing=10,
                 ),
 
-                ft.Container(height=20),
-
-                note_card(
-                    "Python Programming Reviewer",
-                    "Programming",
-                    "Python Basics",
-                    "BSCS",
-                    "1st Year",
-                    points=10,
-                ),
-
-                note_card(
-                    "Database Management Notes",
-                    "Database",
-                    "SQL Fundamentals",
-                    "BSCS",
-                    "2nd Year",
-                    points=15,
-                ),
-
-                note_card(
-                    "Computer Networks Reviewer",
-                    "Networking",
-                    "Network Fundamentals",
-                    "BSCS",
-                    "2nd Year",
-                    points=20,
-                ),
+                result_count,
+                results,
             ],
             spacing=12,
         )
 
-    def upload_note():
+    # ==========================================
+    # UPLOAD NOTE
+    # ==========================================
 
+    def upload_note():
         title = ft.TextField(
             label="Resource Title",
             width=500,
@@ -278,8 +326,20 @@ def student_screen(page, show_login):
         )
 
         course = ft.TextField(
-            label="Course",
+            label="Course / Program",
             width=500,
+        )
+
+        learning_level = ft.Dropdown(
+            label="Learning Level",
+            width=500,
+            options=[
+                ft.dropdown.Option("1st Year"),
+                ft.dropdown.Option("2nd Year"),
+                ft.dropdown.Option("3rd Year"),
+                ft.dropdown.Option("4th Year"),
+                ft.dropdown.Option("Other"),
+            ],
         )
 
         description = ft.TextField(
@@ -292,15 +352,32 @@ def student_screen(page, show_login):
 
         message = ft.Text("")
 
-        def submit(e):
+        selected_file = ft.Text(
+            "No file selected.",
+            size=12,
+            color="#71808A",
+        )
 
-            if not title.value or not subject.value:
-                message.value = "Please enter the required information."
+        def choose_file(e):
+            message.value = (
+                "File selection will be connected when the upload functionality is implemented."
+            )
+            message.color = ft.Colors.BLUE_600
+            page.update()
+
+        def submit(e):
+            if (
+                not title.value
+                or not subject.value
+                or not course.value
+                or not learning_level.value
+            ):
+                message.value = "Please complete the required fields."
                 message.color = ft.Colors.RED_400
             else:
                 message.value = (
-                    "Resource submitted for moderation. "
-                    "Approved contributions may earn Learn Points."
+                    "Resource details are ready for review in this UI prototype. "
+                    "Actual file storage and submission require backend integration."
                 )
                 message.color = ft.Colors.GREEN_700
 
@@ -314,7 +391,7 @@ def student_screen(page, show_login):
 
                 section_title(
                     "Upload Learning Resource",
-                    "Submit academic material for review.",
+                    "Provide the resource details and submit academic material for review.",
                 ),
 
                 ft.Container(height=15),
@@ -323,13 +400,17 @@ def student_screen(page, show_login):
                 subject,
                 topic,
                 course,
+                learning_level,
                 description,
 
                 ft.ElevatedButton(
                     "Choose File",
                     icon=ft.Icons.UPLOAD_FILE,
                     width=500,
+                    on_click=choose_file,
                 ),
+
+                selected_file,
 
                 ft.ElevatedButton(
                     "Submit for Review",
@@ -347,8 +428,11 @@ def student_screen(page, show_login):
             spacing=12,
         )
 
-    def my_notes():
+    # ==========================================
+    # MY NOTES
+    # ==========================================
 
+    def my_notes():
         return ft.Column(
             controls=[
                 top_bar("My Notes"),
@@ -395,8 +479,11 @@ def student_screen(page, show_login):
             spacing=12,
         )
 
-    def saved_notes():
+    # ==========================================
+    # SAVED NOTES
+    # ==========================================
 
+    def saved_notes():
         return ft.Column(
             controls=[
                 top_bar("Saved Notes"),
@@ -431,7 +518,105 @@ def student_screen(page, show_login):
             spacing=12,
         )
 
+    # ==========================================
+    # LEARN POINTS AND PREMIUM FEATURES
+    # ==========================================
+
     def learn_points():
+        balance_text = ft.Text(
+            f"{learn_point_balance} Learn Points",
+            size=25,
+            weight=ft.FontWeight.BOLD,
+            color="#9A7300",
+        )
+
+        redemption_message = ft.Text("", size=12)
+
+        def unlock_feature(cost, feature_name, button):
+            nonlocal learn_point_balance
+
+            if button.disabled:
+                return
+
+            if learn_point_balance >= cost:
+                learn_point_balance -= cost
+
+                balance_text.value = (
+                    f"{learn_point_balance} Learn Points"
+                )
+
+                button.text = "Unlocked (Demo)"
+                button.disabled = True
+
+                redemption_message.value = (
+                    f"{feature_name} is marked as unlocked for this UI demonstration. "
+                    "A real redemption process requires backend integration."
+                )
+
+                redemption_message.color = ft.Colors.GREEN_700
+
+            else:
+                redemption_message.value = (
+                    "You do not have enough Learn Points for this feature."
+                )
+
+                redemption_message.color = ft.Colors.RED_400
+
+            page.update()
+
+        def premium_card(name, description, cost, icon):
+            unlock_button = ft.ElevatedButton(
+                f"Unlock for {cost} points",
+                icon=ft.Icons.LOCK_OPEN,
+                on_click=lambda e: unlock_feature(
+                    cost,
+                    name,
+                    unlock_button,
+                ),
+                style=ft.ButtonStyle(
+                    bgcolor=BLUE,
+                    color=ft.Colors.WHITE,
+                ),
+            )
+
+            return ft.Container(
+                expand=True,
+                padding=18,
+                bgcolor=ft.Colors.WHITE,
+                border=ft.Border.all(1, "#E1E7ED"),
+                border_radius=12,
+                content=ft.Column(
+                    controls=[
+                        ft.Icon(
+                            icon,
+                            size=30,
+                            color=BLUE,
+                        ),
+
+                        ft.Text(
+                            name,
+                            size=15,
+                            weight=ft.FontWeight.BOLD,
+                        ),
+
+                        ft.Text(
+                            description,
+                            size=12,
+                            color="#71808A",
+                        ),
+
+                        ft.Text(
+                            f"{cost} Learn Points",
+                            color="#9A7300",
+                            weight=ft.FontWeight.BOLD,
+                        ),
+
+                        unlock_button,
+                    ],
+                    spacing=8,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+            )
 
         return ft.Column(
             controls=[
@@ -450,20 +635,18 @@ def student_screen(page, show_login):
                                 color="#C79500",
                                 size=45,
                             ),
+
                             ft.Column(
                                 controls=[
+                                    balance_text,
+
                                     ft.Text(
-                                        "150 Learn Points",
-                                        size=25,
-                                        weight=ft.FontWeight.BOLD,
-                                        color="#9A7300",
-                                    ),
-                                    ft.Text(
-                                        "Earn points by contributing valuable academic resources.",
+                                        "Earn points through useful academic contributions approved for sharing.",
                                         size=13,
                                         color="#806A2B",
                                     ),
                                 ],
+                                spacing=4,
                             ),
                         ],
                         spacing=15,
@@ -474,22 +657,16 @@ def student_screen(page, show_login):
 
                 section_title(
                     "Contribution History",
-                    "Your recent Learn Points activity.",
+                    "Sample Learn Points activity.",
                 ),
-
-                ft.Container(height=12),
 
                 ft.ListTile(
                     leading=ft.Icon(
                         ft.Icons.ADD_CIRCLE_OUTLINE,
                         color=ft.Colors.GREEN_600,
                     ),
-                    title=ft.Text(
-                        "Python Programming Reviewer"
-                    ),
-                    subtitle=ft.Text(
-                        "Approved contribution"
-                    ),
+                    title=ft.Text("Python Programming Reviewer"),
+                    subtitle=ft.Text("Approved contribution"),
                     trailing=ft.Text(
                         "+10",
                         color=ft.Colors.GREEN_700,
@@ -502,12 +679,8 @@ def student_screen(page, show_login):
                         ft.Icons.ADD_CIRCLE_OUTLINE,
                         color=ft.Colors.GREEN_600,
                     ),
-                    title=ft.Text(
-                        "Database Management Notes"
-                    ),
-                    subtitle=ft.Text(
-                        "Approved contribution"
-                    ),
+                    title=ft.Text("Database Management Notes"),
+                    subtitle=ft.Text("Approved contribution"),
                     trailing=ft.Text(
                         "+15",
                         color=ft.Colors.GREEN_700,
@@ -515,105 +688,192 @@ def student_screen(page, show_login):
                     ),
                 ),
 
-                ft.Container(height=20),
+                ft.Container(height=15),
 
                 section_title(
                     "Premium Feature Redemption",
-                    "Learn Points may unlock selected in-platform features.",
+                    "Use Learn Points to unlock selected in-platform features.",
                 ),
+
+                ft.Row(
+                    controls=[
+                        premium_card(
+                            "Enhanced Resource Filters",
+                            "Access additional filters when browsing learning resources.",
+                            50,
+                            ft.Icons.FILTER_ALT,
+                        ),
+
+                        premium_card(
+                            "Expanded Saved Resources",
+                            "Increase the number of resources you can save.",
+                            75,
+                            ft.Icons.BOOKMARK_ADDED,
+                        ),
+                    ],
+                    spacing=12,
+                ),
+
+                ft.Row(
+                    controls=[
+                        premium_card(
+                            "Study Organization Tools",
+                            "Access additional tools for organizing study materials.",
+                            100,
+                            ft.Icons.AUTO_AWESOME,
+                        ),
+                    ],
+                    spacing=12,
+                ),
+
+                redemption_message,
             ],
-            spacing=5,
+            spacing=8,
         )
 
-    def ai_assistant():
+    # ==========================================
+    # NOTE ACCURACY EVALUATION
+    # ==========================================
 
-        note_input = ft.TextField(
-            label="Paste or type your notes here",
-            multiline=True,
-            min_lines=8,
-            max_lines=12,
+    def note_accuracy_evaluation():
+        selected_resource = ft.Dropdown(
+            label="Select a learning resource",
+            width=500,
+            options=[
+                ft.dropdown.Option("Python Programming Reviewer"),
+                ft.dropdown.Option("Database Management Notes"),
+                ft.dropdown.Option("Computer Networks Reviewer"),
+            ],
         )
 
-        result = ft.Column()
+        result = ft.Column(spacing=8)
 
-        def analyze(e):
+        message = ft.Text(
+            "This screen is a front-end preview. Actual evaluation requires the system's evaluation process and trusted reference materials.",
+            size=12,
+            color="#71808A",
+            italic=True,
+        )
 
+        def evaluate(e):
             result.controls.clear()
 
-            result.controls.extend(
-                [
+            if not selected_resource.value:
+                result.controls.append(
                     ft.Text(
-                        "AI Analysis",
-                        size=19,
+                        "Please select a learning resource first.",
+                        color=ft.Colors.RED_400,
+                    )
+                )
+
+            else:
+                result.controls.extend([
+                    ft.Text(
+                        "Evaluation Preview",
+                        size=18,
                         weight=ft.FontWeight.BOLD,
                         color=BLUE,
                     ),
+
                     ft.Text(
-                        "Classification: Programming",
+                        f"Selected Resource: {selected_resource.value}"
                     ),
+
                     ft.Text(
-                        "Key Concepts: Variables, Functions, Loops, Conditions",
-                    ),
-                    ft.Text(
-                        "Summary: The notes discuss fundamental programming concepts and their use in Python.",
-                    ),
-                    ft.Text(
-                        "Review Questions:",
+                        "Evaluation criteria preview:",
                         weight=ft.FontWeight.BOLD,
                     ),
-                    ft.Text(
-                        "1. What is a variable?\n"
-                        "2. What is the purpose of a function?\n"
-                        "3. How are loops used in programming?"
+
+                    ft.Checkbox(
+                        label="Relevance to the stated topic",
+                        value=True,
+                        disabled=True,
                     ),
-                ]
-            )
+
+                    ft.Checkbox(
+                        label="Clarity and organization of information",
+                        value=True,
+                        disabled=True,
+                    ),
+
+                    ft.Checkbox(
+                        label="Completeness of the presented concepts",
+                        value=False,
+                        disabled=True,
+                    ),
+
+                    ft.Checkbox(
+                        label="Consistency with trusted reference materials",
+                        value=False,
+                        disabled=True,
+                    ),
+
+                    ft.Container(
+                        padding=15,
+                        bgcolor="#FFF8D8",
+                        border_radius=10,
+                        content=ft.Column([
+                            ft.Text(
+                                "Sample Assessment: For Review",
+                                weight=ft.FontWeight.BOLD,
+                                color="#9A7300",
+                            ),
+
+                            ft.Text(
+                                "No actual accuracy score is calculated in this front-end preview. "
+                                "The final evaluation must be based on the implemented criteria and reference materials."
+                            ),
+                        ]),
+                    ),
+                ])
 
             page.update()
 
         return ft.Column(
             controls=[
-                top_bar("AI Note Assistant"),
+                top_bar("Note Accuracy Evaluation"),
 
                 ft.Container(height=20),
 
                 section_title(
-                    "AI Note Assistant",
-                    "Use AI to organize notes and prepare study materials.",
+                    "Note Accuracy Evaluation and Comparison",
+                    "Review the quality and accuracy of learning resources using the system's evaluation criteria.",
                 ),
 
                 ft.Container(height=15),
 
-                note_input,
+                ft.Text(
+                    "This module is separate from Browse Notes. Browse Notes presents resources by search relevance; "
+                    "this module is intended to assess note quality and accuracy.",
+                    size=13,
+                ),
+
+                selected_resource,
 
                 ft.ElevatedButton(
-                    "Analyze Notes",
-                    icon=ft.Icons.AUTO_AWESOME,
-                    on_click=analyze,
+                    "Preview Evaluation",
+                    icon=ft.Icons.FACT_CHECK,
+                    on_click=evaluate,
                     style=ft.ButtonStyle(
                         bgcolor=BLUE,
                         color=ft.Colors.WHITE,
                     ),
                 ),
 
-                ft.Container(height=20),
-
                 result,
 
-                ft.Container(height=20),
+                ft.Divider(),
 
-                ft.Text(
-                    "AI-generated results are study aids and should be reviewed for accuracy.",
-                    size=12,
-                    color="#71808A",
-                    italic=True,
-                ),
+                message,
             ],
-            spacing=10,
+            spacing=12,
         )
 
-    def profile():
+    # ==========================================
+    # PROFILE
+    # ==========================================
 
+    def profile():
         return ft.Column(
             controls=[
                 top_bar("Profile"),
@@ -636,21 +896,26 @@ def student_screen(page, show_login):
                                     color=ft.Colors.WHITE,
                                 ),
                             ),
+
                             ft.Text(
                                 "Student User",
                                 size=22,
                                 weight=ft.FontWeight.BOLD,
                             ),
+
                             ft.Text(
                                 "student@cspc.edu.ph",
                                 color="#71808A",
                             ),
+
                             ft.Divider(),
+
                             ft.ListTile(
                                 leading=ft.Icon(ft.Icons.SCHOOL),
                                 title=ft.Text("Course"),
                                 subtitle=ft.Text("BS Computer Science"),
                             ),
+
                             ft.ListTile(
                                 leading=ft.Icon(ft.Icons.NUMBERS),
                                 title=ft.Text("Year Level"),
@@ -663,6 +928,30 @@ def student_screen(page, show_login):
             ],
             spacing=10,
         )
+
+    # ==========================================
+    # PAGE RENDERING
+    # ==========================================
+
+    def render_page():
+        main_area.controls.clear()
+
+        pages = {
+            "dashboard": dashboard,
+            "browse": browse_notes,
+            "upload": upload_note,
+            "my_notes": my_notes,
+            "saved": saved_notes,
+            "points": learn_points,
+            "accuracy": note_accuracy_evaluation,
+            "profile": profile,
+        }
+
+        main_area.controls.append(
+            pages.get(current_page, dashboard)()
+        )
+
+        page.update()
 
     render_page()
 

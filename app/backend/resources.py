@@ -10,12 +10,45 @@ def create_resource(
     topic,
     course,
     description,
-    file_path=None
+    file_path=None,
+    file_paths=None,
 ):
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
+        
+        if file_paths is None:
+            file_paths = []
+            
+            if file_path:
+                file_paths.append({
+                    "path": file_path,
+                    "name": None,
+                    "size": None
+                })
+                
+        if not file_paths:
+            return {
+                "success": False,
+                "message": "At least one file must be provided."
+            }
+            
+        if len(file_paths) > 5:
+            return {
+                "success": False,
+                "message": "You can upload a maximum of 5 files."
+            }
+            
+        for file in file_paths:
+            
+            if not file.get("path"):
+                return {
+                    "success": False,
+                    "message": "File path is required for each file."
+                }
+            
+        first_file_path = file_paths[0]["path"]
 
         cursor.execute(
             """
@@ -38,20 +71,43 @@ def create_resource(
                 topic,
                 course,
                 description,
-                file_path,
+                first_file_path,
                 "pending"
             )
         )
+        
+        note_id = cursor.lastrowid
+        
+        for file in file_paths:
+            cursor.execute(
+                """
+                INSERT INTO note_files (
+                    note_id,
+                    file_path,
+                    original_filename,
+                    file_size
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    note_id,
+                    file["path"],
+                    file.get("name"),
+                    file.get("size")
+                )
+            )
 
         connection.commit()
 
         return {
             "success": True,
-            "resource_id": cursor.lastrowid,
+            "resource_id": note_id,
             "message": "Resource submitted for moderation."
         }
 
     except sqlite3.Error as error:
+        connection.rollback()
+        
         return {
             "success": False,
             "message": str(error)
@@ -60,6 +116,61 @@ def create_resource(
     finally:
         connection.close()
 
+def get_resource_files(note_id):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT
+                file_path,
+                original_filename,
+                file_size
+            FROM note_files
+            WHERE note_id = ?
+            ORDER BY id ASC
+            """,
+            (note_id,)
+        )
+        
+        rows = cursor.fetchall()
+        
+        if not rows:
+            cursor.execute(
+                """
+                SELECT  file_path
+                FROM  notes
+                WHERE id = ?
+                """,
+                (note_id,)
+            )
+            
+            old_file = cursor.fetchone()
+            
+            if old_file and  old_file[0]:
+                return [{
+                    "file_path": old_file[0],
+                    "original_filename": None,
+                    "file_size": None
+                }]
+                
+        return [
+            {
+                "file_path": row[0],
+                "original_filename": row[1],
+                "file_size": row[2]
+            }
+            for row in rows
+        ]
+        
+    except sqlite3.Error as error:
+        print("Error retrieving resource files:", error)
+        return []
+    
+    finally:
+        connection.close()
 
 def get_resources_by_user(user_id):
     connection = get_connection()
@@ -143,6 +254,57 @@ def get_approved_resources():
     finally:
         connection.close()
         
+def search_approved_resources(query):
+    connection = get_connection()
+    
+    try:
+        cursor = connection.cursor()
+        
+        keyword = f"%{query.strip()}%"
+        
+        cursor.execute(
+            """
+            SELECT
+                notes.id,
+                notes.title,
+                notes.subject,
+                notes.topic,
+                notes.course,
+                notes.description,
+                notes.file_path,
+                notes.status,
+                notes.created_at,
+                users.full_name AS uploader
+            FROM notes
+            JOIN users
+                ON notes.user_id = users.id
+            WHERE notes.status = 'approved' AND (
+                notes.title LIKE ? OR
+                notes.subject LIKE ? OR
+                notes.topic LIKE ? OR
+                notes.course LIKE ? OR
+                notes.description LIKE ?
+            )
+            ORDER BY notes.created_at DESC
+            """,
+            (keyword, keyword, keyword, keyword, keyword)
+        )
+
+        columns = [column[0] for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [
+            dict(zip(columns, row))
+            for row in rows
+        ]
+
+    except sqlite3.Error as error:
+        print("Error searching approved resources:", error)
+        return []
+
+    finally:
+        connection.close()
+
 def save_note_evaluation(
     note_id,
     accuracy_score=None,

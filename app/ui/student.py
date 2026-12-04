@@ -7,6 +7,7 @@ from app.backend.resources import (
     create_resource,
     get_resources_by_user,
     get_approved_resources,
+    search_approved_resources,
 )
 
 from app.ui.components import (
@@ -19,15 +20,6 @@ from app.ui.components import (
 
 BLUE = "#1455A0"
 YELLOW = "#FFD740"
-
-def open_resource(file_path):
-    project_root = Path(__file__).resolve().parents[2]
-    full_path = project_root / file_path
-
-    if full_path.exists():
-        page.launch_url(full_path.resolved().as_uri())
-    else:
-        print(f"File not found: {full_path}")
 
 def student_screen(page, show_login, user):
     current_page = "dashboard"
@@ -132,7 +124,23 @@ def student_screen(page, show_login, user):
         recent_resource_controls = []
         
         if resources:
-            for resource in resources[:5]:  # Show only the 5 most recent resources
+            for resource in resources[:5]:
+                
+                async def view_resource(e, path=resource["file_path"]):
+                    
+                    print("VIEW BUTTON CLICKED")
+                    print("File path:", path)
+                    
+                    project_root = Path(__file__).resolve().parents[2]
+                    full_path = project_root / path
+                    
+                    print("Opening resource:", full_path)
+                    
+                    if full_path.exists():
+                        await page.launch_url(full_path.resolve().as_uri())
+                    else:
+                        print("File not found:", full_path)
+                        
                 recent_resource_controls.append(
                     note_card(
                         title=resource["title"],
@@ -142,7 +150,7 @@ def student_screen(page, show_login, user):
                         level="Shared Resource",
                         status="Approved",
                         points=0,
-                        on_view=lambda e, path=resource["file_path"]: open_resource(path),
+                        on_view=view_resource,
                     )
                 )
         else:
@@ -234,31 +242,91 @@ def student_screen(page, show_login, user):
     def browse_notes():
 
         search = ft.TextField(
-            hint_text="Search learning resources...",
+            hint_text="Search by title, subject, or topic...",
             prefix_icon=ft.Icons.SEARCH,
             expand=True,
             border_radius=10,
         )
-
+        
+        results_column = ft.Column(
+            spacing=12,
+        )
+        
+        async def view_resource(file_path):
+            if not file_path:
+                print("No file path provided.")
+                return
+            
+            project_root = Path(__file__).resolve().parents[2]
+            full_path = project_root / file_path
+            
+            if full_path.exists():
+                await page.launch_url(full_path.resolve().as_uri())
+                print("Opening resource:", full_path)
+            else:
+                print("File not found:", full_path)
+                
+        def perform_search(e=None):
+            
+            results = search_approved_resources(search.value or "")
+            results_column.controls.clear()
+            
+            if results:
+                results_column.controls.append(
+                    ft.Text(
+                        f"{len(results)} resource(s) found.",
+                        color=ft.Colors.GREY_600,
+                    )
+                )
+                
+                for resource in results:
+                    results_column.controls.append(
+                        note_card(
+                            title=resource["title"],
+                            subject=resource["subject"] or "General",
+                            topic=resource["topic"] or "General",
+                            course=resource["course"] or "General",
+                            level="Shared Resource",
+                            status="Approved",
+                            points=0,
+                            on_view=lambda e, path=resource["file_path"]: page.run_task(
+                                view_resource, path
+                            ),
+                        )
+                    )
+            
+            else:
+                results_column.controls.append(
+                    ft.Text(
+                        "No resources found.",
+                        color=ft.Colors.GREY_600,
+                    )
+                )
+                
+            page.update()
+            
+        perform_search()
+        
         return ft.Column(
             controls=[
                 top_bar("Browse Notes"),
-
+                
                 ft.Container(height=20),
-
+                
                 section_title(
                     "Learning Resources",
-                    "Search and explore shared academic materials.",
+                    "Search and explore academic materials shared by others.",
                 ),
-
+                
                 ft.Container(height=15),
-
+                
                 ft.Row(
                     controls=[
                         search,
                         ft.ElevatedButton(
                             "Search",
                             icon=ft.Icons.SEARCH,
+                            on_click=perform_search,
                             style=ft.ButtonStyle(
                                 bgcolor=BLUE,
                                 color=ft.Colors.WHITE,
@@ -267,35 +335,9 @@ def student_screen(page, show_login, user):
                     ],
                     spacing=10,
                 ),
-
+                
                 ft.Container(height=20),
-
-                note_card(
-                    "Python Programming Reviewer",
-                    "Programming",
-                    "Python Basics",
-                    "BSCS",
-                    "1st Year",
-                    points=10,
-                ),
-
-                note_card(
-                    "Database Management Notes",
-                    "Database",
-                    "SQL Fundamentals",
-                    "BSCS",
-                    "2nd Year",
-                    points=15,
-                ),
-
-                note_card(
-                    "Computer Networks Reviewer",
-                    "Networking",
-                    "Network Fundamentals",
-                    "BSCS",
-                    "2nd Year",
-                    points=20,
-                ),
+                results_column,
             ],
             spacing=12,
         )
@@ -332,26 +374,131 @@ def student_screen(page, show_login, user):
         
         
         file_picker = ft.FilePicker()
-
-        selected_file_path = None
-        selected_file = ft.Text("No file selected")
-
+        
+        selected_files =[]
+        message = ft.Text("")
+        
+        file_count = ft.Text(
+            "0/5 files selected",
+            size=12,
+            color=ft.Colors.GREY_600,
+        )
+        
+        selected_files_list = ft.Column(
+            spacing=8,
+        )
+        
+        def remove_file(file_index):
+            if file_index  < 0 or file_index >= len(selected_files):
+                return
+            
+            removed_file = selected_files.pop(file_index)
+            old_file = project_root / removed_file["path"]
+            
+            if old_file.exists():
+                old_file.unlink()
+                
+            refresh_file_list()
+            
+            message.value = "File removed successfully."
+            message.color = ft.Colors.GREY_700
+            
+            page.update()
+            
+        def refresh_file_list():
+            selected_files_list.controls.clear()
+            
+            file_count.value = (
+                f"{len(selected_files)}/5 files selected"
+            )
+            
+            if not selected_files:
+                selected_files_list.controls.append(
+                    ft.Text(
+                        "No files selected.",
+                        size=13,
+                        color=ft.Colors.GREY_600,
+                    )
+                )
+                
+            for index, file in enumerate(selected_files):
+                
+                size_bytes =  file["size"]
+                
+                if size_bytes >= 1024 * 1024:
+                    size_text = (
+                        f"{size_bytes / (1024 * 1024):.2f} MB"
+                    )
+                else:
+                    size_text = f"{size_bytes / 1024:.1f} KB"
+                    
+                selected_files_list.controls.append(
+                    ft.Container(
+                        width=500,
+                        padding=12,
+                        border_radius=10,
+                        bgcolor="#F0F5FA",
+                        border=ft.Border.all(1, "#D5E1ED"),
+                        content=ft.Row(
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.DESCRIPTION_OUTLINED,
+                                    color=BLUE,
+                                    size=30,
+                                ),
+                                ft.Column(
+                                    controls=[
+                                        ft.Text(
+                                            file["name"],
+                                            weight=ft.FontWeight.BOLD,
+                                            max_lines=1,
+                                            overflow=ft.TextOverflow.ELLIPSIS,
+                                        ),
+                                        ft.Text(
+                                            size_text,
+                                            size=12,
+                                            color=ft.Colors.GREY_600,
+                                        ),
+                                    ],
+                                    spacing=3,
+                                    expand=True,
+                                ),
+                                ft.IconButton(
+                                    icon=ft.Icons.CLOSE,
+                                    icon_color=ft.Colors.RED_400,
+                                    tooltip="Remove this file",
+                                    on_click=lambda e, i=index: remove_file(i),
+                                ),
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                    )
+                )
+                
         async def choose_file(e):
-            nonlocal selected_file_path
-
+            
+            remaining_slots = 5 - len(selected_files)
+            
+            if remaining_slots <= 0:
+                message.value = "You can upload a maximum of 5 files."
+                message.color = ft.Colors.RED_400
+                page.update()
+                return
+            
             files = await file_picker.pick_files(
-                allow_multiple=False,
+                allow_multiple=True,
                 file_type=ft.FilePickerFileType.CUSTOM,
                 allowed_extensions=["pdf", "docx", "pptx"]
             )
 
             if not files:
                 return
-
-            selected = files[0]
-
-            if not selected.path:
-                message.value = "Unable to access the selected file."
+            
+            if len(files) > remaining_slots:
+                message.value = (
+                    f"You can only select {remaining_slots} more file(s)."
+                    "The maximum is 5."
+                )
                 message.color = ft.Colors.RED_400
                 page.update()
                 return
@@ -366,39 +513,71 @@ def student_screen(page, show_login, user):
             )
 
             upload_folder.mkdir(parents=True, exist_ok=True)
+            
+            added_count = 0
+            
+            for selected in files:
+                
+                if not selected.path:
+                    message.value = (
+                        f"Unable to access {selected.name}."
+                    )
+                    message.color = ft.Colors.RED_400
+                    page.update()
+                    continue
+                
+                if any(
+                    file["name"].lower() == selected.name.lower()
+                    for file in selected_files
+                ):
+                    continue
 
-            new_filename = (
-                f"{uuid.uuid4().hex}"
-                f"{Path(selected.name).suffix.lower()}"
-            )
+                new_filename = (
+                    f"{uuid.uuid4().hex}"
+                    f"{Path(selected.name).suffix.lower()}"
+                )
 
-            destination = upload_folder / new_filename
+                destination = upload_folder / new_filename
+            
+                try:
 
-            shutil.copy2(selected.path, destination)
-
-            selected_file_path = str(
-                destination.relative_to(project_root)
-            )
-
-            selected_file.value = f"Selected: {selected.name}"
-
-            message.value = "File selected successfully."
-            message.color = ft.Colors.GREEN_700
-
+                    shutil.copy2(selected.path, destination)
+                
+                    relative_path = str(
+                        destination.relative_to(project_root)
+                    )
+                
+                    selected_files.append({
+                        "path": relative_path,
+                        "name": selected.name,
+                        "size": selected.size or 0
+                    })
+                
+                    added_count += 1
+                
+                except OSError as  error:
+                    message.value = (
+                        f"Failed to copy {selected.name}: {error}"
+                    )
+                    message.color = ft.Colors.RED_400
+                
+            refresh_file_list()
+        
+            if added_count > 0:
+                message.value = (
+                    f"{added_count} file(s) added successfully."
+                )
+                message.color = ft.Colors.GREEN_700
+            
             page.update()
 
-        message = ft.Text("")
-
-        
-        
         def submit(e):
-            nonlocal selected_file_path
-
+      
             if not title.value.strip() or not subject.value.strip():
                 message.value = "Please enter the required information."
                 message.color = ft.Colors.RED_400
 
-            elif not selected_file_path:
+            elif not selected_files:
                 message.value = "Please choose a file first."
                 message.color = ft.Colors.RED_400
 
@@ -410,7 +589,7 @@ def student_screen(page, show_login, user):
                     topic=topic.value.strip(),
                     course=course.value.strip(),
                     description=description.value.strip(),
-                    file_path=selected_file_path
+                    file_paths=selected_files,
                 )
 
                 if result["success"]:
@@ -426,8 +605,8 @@ def student_screen(page, show_login, user):
                     course.value = ""
                     description.value = ""
 
-                    selected_file_path = None
-                    selected_file.value = "No file selected"
+                    selected_files.clear()
+                    refresh_file_list()
 
                 else:
                     message.value = (
@@ -437,6 +616,7 @@ def student_screen(page, show_login, user):
 
             page.update()
 
+        refresh_file_list()
 
         return ft.Column(
             controls=[
@@ -457,12 +637,45 @@ def student_screen(page, show_login, user):
                 course,
                 description,
 
-                ft.ElevatedButton(
-                    "Choose File",
-                    icon=ft.Icons.UPLOAD_FILE,
-                    width=500,
-                    on_click=choose_file,
+                ft.Text(
+                    "Attachments",
+                    weight=ft.FontWeight.BOLD,
+                    size=14,
                 ),
+                
+                ft.Container(
+                    width=500,
+                    padding=20,
+                    border=ft.Border.all(1,"#D5E1ED"),
+                    border_radius=12,
+                    content=ft.Column(
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.CLOUD_UPLOAD_OUTLINED,
+                                size=40,
+                                color=BLUE,
+                            ),
+                            ft.Text(
+                                "Choose files to upload",
+                                weight=ft.FontWeight.BOLD,
+                                size=15,
+                            ),
+                            ft.Text(
+                                "Supported formats: PDF, DOCX, PPTX",
+                                size=12,
+                                color=ft.Colors.GREY_600,
+                            ),
+                            ft.OutlinedButton(
+                                "Browse Files",
+                                icon=ft.Icons.FOLDER_OPEN,
+                                on_click=choose_file,
+                            ),
+                        ],
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=8,
+                    ),
+                ),
+                selected_files_list,
 
                 ft.ElevatedButton(
                     "Submit for Review",

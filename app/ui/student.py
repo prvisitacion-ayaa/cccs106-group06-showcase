@@ -6,6 +6,7 @@ import uuid
 from app.backend.resources import (
     create_resource,
     get_resources_by_user,
+    get_approved_resources,
 )
 
 from app.ui.components import (
@@ -19,6 +20,14 @@ from app.ui.components import (
 BLUE = "#1455A0"
 YELLOW = "#FFD740"
 
+def open_resource(file_path):
+    project_root = Path(__file__).resolve().parents[2]
+    full_path = project_root / file_path
+
+    if full_path.exists():
+        page.launch_url(full_path.resolved().as_uri())
+    else:
+        print(f"File not found: {full_path}")
 
 def student_screen(page, show_login, user):
     current_page = "dashboard"
@@ -66,9 +75,6 @@ def student_screen(page, show_login, user):
 
         elif current_page == "points":
             main_area.controls.append(learn_points())
-
-        elif current_page == "ai":
-            main_area.controls.append(ai_assistant())
 
         elif current_page == "profile":
             main_area.controls.append(profile())
@@ -121,23 +127,31 @@ def student_screen(page, show_login, user):
 
     def dashboard():
 
-        notes = note_card(
-            "Introduction to Data Structures",
-            "Data Structures",
-            "Linked Lists",
-            "BSCS",
-            "1st Year",
-            points=15,
-        )
+        resources = get_approved_resources()
 
-        notes2 = note_card(
-            "Python Programming Reviewer",
-            "Programming",
-            "Python Basics",
-            "BSCS",
-            "1st Year",
-            points=10,
-        )
+        recent_resource_controls = []
+        
+        if resources:
+            for resource in resources[:5]:  # Show only the 5 most recent resources
+                recent_resource_controls.append(
+                    note_card(
+                        title=resource["title"],
+                        subject=resource["subject"] or "General",
+                        topic=resource["topic"] or "General",
+                        course=resource["course"] or "General",
+                        level="Shared Resource",
+                        status="Approved",
+                        points=0,
+                        on_view=lambda e, path=resource["file_path"]: open_resource(path),
+                    )
+                )
+        else:
+            recent_resource_controls.append(
+                ft.Text(
+                    ("No recent learning resources available."),
+                    color=ft.Colors.GREY_600,
+                )
+            )
 
         return ft.Column(
             controls=[
@@ -146,7 +160,7 @@ def student_screen(page, show_login, user):
                 ft.Container(height=20),
 
                 ft.Text(
-                    "Welcome back, Student!",
+                    f"Welcome back, {user.get('full_name', 'Student')}!",
                     size=20,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -161,23 +175,43 @@ def student_screen(page, show_login, user):
 
                 ft.Row(
                     controls=[
-                        stat_card(
-                            "My Notes",
-                            "12",
-                            ft.Icons.DESCRIPTION_OUTLINED,
-                            "Uploaded resources",
+                        ft.Container(
+                            expand=True,
+                            content=ft.GestureDetector(
+                                on_tap=lambda e: change_page("my_notes"),
+                                content=stat_card(
+                                    "My Notes",
+                                    "12",
+                                    ft.Icons.DESCRIPTION_OUTLINED,
+                                    "Uploaded resources",
+                                ),
+                            ),
                         ),
-                        stat_card(
-                            "Saved Notes",
-                            "8",
-                            ft.Icons.BOOKMARK_BORDER,
-                            "Saved resources",
+                        
+                        ft.Container(
+                            expand=True,
+                            content=ft.GestureDetector(
+                                on_tap=lambda e: change_page("saved"),
+                                content=stat_card(
+                                    "Saved Notes",
+                                    "8",
+                                    ft.Icons.BOOKMARK_BORDER,
+                                    "Saved resources",
+                                ),
+                            ),
                         ),
-                        stat_card(
-                            "Learn Points",
-                            "150",
-                            ft.Icons.STARS_OUTLINED,
-                            "Current points",
+                        
+                        ft.Container(
+                            expand=True,
+                            content=ft.GestureDetector(
+                                on_tap=lambda e: change_page("points"),
+                                content=stat_card(
+                                    "Learn Points",
+                                    "150",
+                                    ft.Icons.STARS_OUTLINED,
+                                    "Current points",
+                                ),
+                            ),
                         ),
                     ],
                     spacing=15,
@@ -192,8 +226,7 @@ def student_screen(page, show_login, user):
 
                 ft.Container(height=12),
 
-                notes,
-                notes2,
+                *recent_resource_controls,
             ],
             spacing=8,
         )
@@ -628,93 +661,6 @@ def student_screen(page, show_login, user):
             spacing=5,
         )
 
-    def ai_assistant():
-
-        note_input = ft.TextField(
-            label="Paste or type your notes here",
-            multiline=True,
-            min_lines=8,
-            max_lines=12,
-        )
-
-        result = ft.Column()
-
-        def analyze(e):
-
-            result.controls.clear()
-
-            result.controls.extend(
-                [
-                    ft.Text(
-                        "AI Analysis",
-                        size=19,
-                        weight=ft.FontWeight.BOLD,
-                        color=BLUE,
-                    ),
-                    ft.Text(
-                        "Classification: Programming",
-                    ),
-                    ft.Text(
-                        "Key Concepts: Variables, Functions, Loops, Conditions",
-                    ),
-                    ft.Text(
-                        "Summary: The notes discuss fundamental programming concepts and their use in Python.",
-                    ),
-                    ft.Text(
-                        "Review Questions:",
-                        weight=ft.FontWeight.BOLD,
-                    ),
-                    ft.Text(
-                        "1. What is a variable?\n"
-                        "2. What is the purpose of a function?\n"
-                        "3. How are loops used in programming?"
-                    ),
-                ]
-            )
-
-            page.update()
-
-        return ft.Column(
-            controls=[
-                top_bar("AI Note Assistant"),
-
-                ft.Container(height=20),
-
-                section_title(
-                    "AI Note Assistant",
-                    "Use AI to organize notes and prepare study materials.",
-                ),
-
-                ft.Container(height=15),
-
-                note_input,
-
-                ft.ElevatedButton(
-                    "Analyze Notes",
-                    icon=ft.Icons.AUTO_AWESOME,
-                    on_click=analyze,
-                    style=ft.ButtonStyle(
-                        bgcolor=BLUE,
-                        color=ft.Colors.WHITE,
-                    ),
-                ),
-
-                ft.Container(height=20),
-
-                result,
-
-                ft.Container(height=20),
-
-                ft.Text(
-                    "AI-generated results are study aids and should be reviewed for accuracy.",
-                    size=12,
-                    color="#71808A",
-                    italic=True,
-                ),
-            ],
-            spacing=10,
-        )
-
     def profile():
 
         return ft.Column(
@@ -734,30 +680,30 @@ def student_screen(page, show_login, user):
                                 radius=40,
                                 bgcolor=BLUE,
                                 content=ft.Text(
-                                    "S",
+                                    user.get("full_name", "S")[0].upper(),
                                     size=25,
                                     color=ft.Colors.WHITE,
                                 ),
                             ),
                             ft.Text(
-                                "Student User",
+                                user.get("full_name", "Student User"),
                                 size=22,
                                 weight=ft.FontWeight.BOLD,
                             ),
                             ft.Text(
-                                "student@cspc.edu.ph",
+                                user.get("email", "No email available"),
                                 color="#71808A",
                             ),
                             ft.Divider(),
                             ft.ListTile(
                                 leading=ft.Icon(ft.Icons.SCHOOL),
                                 title=ft.Text("Course"),
-                                subtitle=ft.Text("BS Computer Science"),
+                                subtitle=ft.Text(user.get("course", "Not provided")),
                             ),
                             ft.ListTile(
                                 leading=ft.Icon(ft.Icons.NUMBERS),
                                 title=ft.Text("Year Level"),
-                                subtitle=ft.Text("1st Year"),
+                                subtitle=ft.Text(user.get("year_level", "Not provided")),
                             ),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,

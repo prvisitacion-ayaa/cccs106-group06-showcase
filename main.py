@@ -51,12 +51,13 @@ def main(page: ft.Page):
         )
         page.update()
 
-    def show_admin():
+    def show_admin(user):
         page.controls.clear()
         page.add(
             admin_screen(
                 page,
-                show_login
+                show_login,
+                user
             )
         )
         page.update()

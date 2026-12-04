@@ -50,7 +50,6 @@ def sidebar(on_page_change, on_logout, admin=False):
             ("My Notes", ft.Icons.DESCRIPTION_OUTLINED, "my_notes"),
             ("Saved Notes", ft.Icons.BOOKMARK_BORDER, "saved"),
             ("Learn Points", ft.Icons.STARS_OUTLINED, "points"),
-            ("AI Note Assistant", ft.Icons.AUTO_AWESOME_OUTLINED, "ai"),
             ("Profile", ft.Icons.PERSON_OUTLINE, "profile"),
         ]
 

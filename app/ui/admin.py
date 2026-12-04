@@ -1,4 +1,6 @@
 import flet as ft
+from app.backend.resources import moderate_resource
+from app.database.database import get_connection
 
 from app.ui.components import (
     sidebar,
@@ -11,8 +13,46 @@ from app.ui.components import (
 BLUE = "#1455A0"
 YELLOW = "#FFD740"
 
+def get_pending_resources():
 
-def admin_screen(page, show_login):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT
+                notes.id,
+                notes.title,
+                notes.subject,
+                notes.topic,
+                notes.course,
+                notes.description,
+                notes.file_path,
+                notes.created_at,
+                users.full_name AS uploader
+            FROM notes
+            JOIN users ON notes.user_id = users.id
+            WHERE notes.status = 'pending'
+            ORDER BY notes.created_at DESC
+        """)
+
+        columns = [column[0] for column in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    except Exception as error:
+        print("ERROR RETRIEVING PENDING RESOURCES:", error)
+        return []
+
+    finally:
+        connection.close()
+
+
+def admin_screen(page, show_login, user):
 
     current_page = "dashboard"
 
@@ -155,39 +195,45 @@ def admin_screen(page, show_login):
 
                 ft.Container(height=12),
 
-                submission_card(
-                    "Python Programming Reviewer",
-                    "Programming",
-                ),
-
-                submission_card(
-                    "Database Management Notes",
-                    "Database",
-                ),
-
-                submission_card(
-                    "Computer Networks Reviewer",
-                    "Networking",
-                ),
+                *[
+                    submission_card(resource)
+                    for resource in get_pending_resources()[:3]
+                ],
             ],
             spacing=8,
         )
 
-    def submission_card(title, subject):
+    def submission_card(resource):
+
+        note_id = resource["id"]
 
         def approve(e):
+            result = moderate_resource(
+                note_id,
+                user["id"],
+                "approved",
+                "Approved by administrator."
+            )
 
-            e.control.disabled = True
-            e.control.text = "Approved"
-            e.control.icon = ft.Icons.CHECK
-            page.update()
+            if result["success"]:
+                print("APPROVAL SUCCESS:", result["message"])
+                render_page()
+            else:
+                print("APPROVAL FAILED:", result["message"])
 
         def reject(e):
+            result = moderate_resource(
+                note_id,
+                user["id"],
+                "rejected",
+                "Rejected by administrator."
+            )
 
-            e.control.disabled = True
-            e.control.text = "Rejected"
-            e.control.icon = ft.Icons.CLOSE
-            page.update()
+            if result["success"]:
+                print("REJECTION SUCCESS:", result["message"])
+                render_page()
+            else:
+                print("REJECTION FAILED:", result["message"])
 
         return ft.Container(
             padding=18,
@@ -205,12 +251,17 @@ def admin_screen(page, show_login):
                     ft.Column(
                         controls=[
                             ft.Text(
-                                title,
+                                resource["title"],
                                 size=15,
                                 weight=ft.FontWeight.BOLD,
                             ),
                             ft.Text(
-                                subject,
+                                resource["subject"] or "No subject",
+                                size=12,
+                                color="#71808A",
+                            ),
+                            ft.Text(
+                                "Uploaded by: " + resource["uploader"],
                                 size=12,
                                 color="#71808A",
                             ),
@@ -338,25 +389,10 @@ def admin_screen(page, show_login):
 
                 ft.Container(height=15),
 
-                submission_card(
-                    "Python Programming Reviewer",
-                    "Programming",
-                ),
-
-                submission_card(
-                    "Database Management Notes",
-                    "Database",
-                ),
-
-                submission_card(
-                    "Data Structures Reviewer",
-                    "Data Structures",
-                ),
-
-                submission_card(
-                    "Software Engineering Notes",
-                    "Software Engineering",
-                ),
+                *[
+                    submission_card(resource)
+                    for resource in get_pending_resources()
+                ],
             ],
             spacing=12,
         )

@@ -101,6 +101,48 @@ def get_resources_by_user(user_id):
     finally:
         connection.close()
         
+def get_approved_resources():
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT
+                notes.id,
+                notes.title,
+                notes.subject,
+                notes.topic,
+                notes.course,
+                notes.description,
+                notes.file_path,
+                notes.status,
+                notes.created_at,
+                users.full_name AS uploader
+            FROM notes
+            JOIN users
+                ON notes.user_id = users.id
+            WHERE notes.status = 'approved'
+            ORDER BY notes.created_at DESC
+            """
+        )
+
+        columns = [column[0] for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [
+            dict(zip(columns, row))
+            for row in rows
+        ]
+
+    except sqlite3.Error as error:
+        print("Error retrieving approved resources:", error)
+        return []
+
+    finally:
+        connection.close()
+        
 def save_note_evaluation(
     note_id,
     accuracy_score=None,

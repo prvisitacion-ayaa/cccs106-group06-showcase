@@ -140,7 +140,7 @@ def login_screen(page, show_student, show_admin, show_register):
         if user["role"] == "admin":
             show_admin()
         else:
-            show_student()
+            show_student(user)
 
     # =========================
     # FORGOT PASSWORD

@@ -96,6 +96,7 @@ class StudentDashboard(BaseView):
 
     def open_notes_by_status(self, status: str) -> None:
         self.ctx.pending_note_status = status
+        self.ctx.return_to_dashboard = True
         self.ctx.navigate("my_notes")
 
 class BrowseView(BaseView):
@@ -360,17 +361,54 @@ class MyNotesView(BaseView):
         super().__init__(ctx)
         self.status_filter = getattr(ctx, "pending_note_status", None)
         ctx.pending_note_status = None
+
+        self.show_back_button = getattr(ctx, "return_to_dashboard", False)
+        ctx.return_to_dashboard = False
+        self.date_from: str | None = None
+        self.date_to: str | None = None
+
         self.filter = ft.TextField(
-            hint_text="Filter my notes...",
-            prefix_icon=ft.Icons.FILTER_LIST,
+            hint_text="Search my notes...",
+            prefix_icon=ft.Icons.SEARCH,
             expand=True,
             on_change=ctx.guard(lambda _e: self.refresh_and_update()),
         )
+        self.date_row = ft.Row(
+            [
+                ft.OutlinedButton(
+                    "From: Any date",
+                    icon=ft.Icons.CALENDAR_MONTH,
+                    on_click=ctx.guard(lambda _e: self._pick_date("to")),
+                ),
+                ft.OutlinedButton(
+                    "To:Any  dat",
+                    icon=ft.Icons.CALENDAR_MONTH,
+                    on_click=ctx.guard(lambda _e: self._pick_date("to")),
+                ),
+                ft.TextButton(
+                    "Clear dates",
+                    on_click=ctx.guard(self.clear_dates),
+                )
+            ],
+            wrap=True,
+            spacing=8,
+        )
         self.sort_row = ft.Row(wrap=True, spacing=6)
         self.list = ft.Column(spacing=10)
-        self.root.controls = [
+        self.root.controls = (
+            [
+                ft.TextButton(
+                    "Back to Dashboard",
+                    icon=ft.Icons.ARROW_BACK,
+                    on_click=ctx.guard(lambda _e: ctx.navigate("dashboard")),
+                )
+            ]
+            if self.show_back_button
+            else []
+        ) + [
             page_header("My Notes", "Manage your submitted academic materials."),
             self.filter,
+            self.date_row,
             self.sort_row,
             self.list,
         ]
@@ -379,6 +417,43 @@ class MyNotesView(BaseView):
     def refresh_and_update(self) -> None:
         self.refresh()
         self.ctx.page.update()
+
+    def _pick_date(self,which: str) ->  None:
+        import datetime
+
+        picker = ft.DatePicker(
+            on_change=lambda _e: self._date_selected(picker, which),
+        )
+        self.ctx.page.show_dialog(picker)
+
+    def _date_selected(self, picker, which: str) -> None:
+        selected = picker.value
+        if selected is None:
+            return
+
+        selected_date = selected.strftime("%Y-%m-%d")
+
+        if which == "from":
+            self.date_from = selected_date
+        else:
+            self.date_to = selected_date
+
+        self._update_date_buttons()
+        self.refresh_and_update()
+
+    def _update_date_buttons(self) -> None:
+        self.date_row.controls[0].text = (
+            f"From: {self.date_from}" if self.date_from else "From: Any date"
+        )
+        self.date_row.controls[1].text = (
+            f"To: {self.date_to}" if self.date_to else "To: Any date"
+        )
+
+    def clear_dates(self) -> None:
+        self.date_from = None
+        self.date_to = None
+        self._update_date_buttons()
+        self.refresh_and_update()
 
     def refresh(self) -> None:
         vm = self.ctx.vm
@@ -397,13 +472,29 @@ class MyNotesView(BaseView):
                     on_click=self.ctx.guard(self.clear_status_filter),
                 )
             )
-        notes = vm.notes.my_notes(current, self.filter.value)
+        notes = vm.notes.my_notes(
+            current,
+            text=self.filter.value,
+            date_from=self.date_from,
+            date_to=self.date_to,
+        )
 
         if self.status_filter:
             notes = [n for n in notes if n.status == self.status_filter]
 
-        self.list.controls = [note_tile(n, actions=self._actions(n)) for n in notes] or [
-            empty_state(f"No {self.status_filter or ''} notes found")
+        self.list.controls = [
+            note_tile(
+                n,
+                actions=self._actions(n),
+                on_open=(
+                    (lambda _e, note=n: show_note_dialog(self.ctx, note))
+                    if n.status == "Approved"
+                    else None
+                ),
+            )
+            for n in notes
+        ] or [
+            empty_state(f"No{self.status_filter or ''} notes found")
         ]
 
     def _set_sort(self, option: str) -> None:

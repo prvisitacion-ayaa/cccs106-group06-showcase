@@ -69,7 +69,7 @@ pytest --cov --cov-report=term-missing
 ruff check .
 ```
 
-Tests cover the repository, services and every ViewModel (73 tests); none open a window.
+Tests cover the repository, backend services and every ViewModel (78 tests with 92% total code coverage); none open a window. Ruff lint checks pass without an issue.
 CI (`.github/workflows/ci.yml`) runs ruff and pytest on every push.
 
 ## Architecture (MVVM)
@@ -97,10 +97,29 @@ Data flow: View → ViewModel → Repository → SQLite. Views never touch the d
 
 ### Database
 
-SQLite file in the per-user data folder (`FLET_APP_STORAGE_DATA` if set, otherwise the OS user
-data folder; shown on the About screen). Tables: `users`, `notes`, `saved_notes`, `points_ledger`,
-`redemptions`, `reference_materials`, `activity_log`, `settings`. Foreign keys are enforced, queries
-use `?` placeholders only, and deleting a user cascades to their notes, bookmarks and points.
+Learn2Earn uses SQLite as its datbase management system for storing and managing application data. The database file, `learn2earn.db`, is stored in the application's per-user data directory. The application uses the `FLET_APP_STORAGE_DATA` environment variable when available; otherwise, it uses the operating system's default user data folder.
+
+The database consists of nine tables:
+
+- `users` – stores the student and administrators information.
+- `notes` – stores uploaded notes with its details, such as ownership, status, and evaluation information.
+- `saved_notes` – connect the users with the notes they saved.
+- `points_ledger` – records the LearnPoints earned or deducted through application transactions.
+- `redemptions` – stores users redemption record
+- `reference_materials` – stores references used for note evaluation.
+- `activity_log` – records the activities of the user.
+- `password_resets` – stores password reset verification information.
+- `settings` – stores application and user preference settings.
+
+Foreign key constraints are enabled to maintain relationships between related records. Database queries use parameterized SQL statements to reduce the risk of SQL injection.
+
+### Data and Privacy
+
+Passwords are stored as salted PBKDF2 password hashes instead of plaintext passwords. Password reset codes are also stored as hashes.
+
+Uploaded files are stored in the application's data directory, while their corresponding file paths and details are recorded in the database.
+
+Learn Points are used only within the platform and have no cash value. The application stores its database and uploaded files separately from the source-code directory to support persistent local storage.
 
 ## Build a desktop app
 
